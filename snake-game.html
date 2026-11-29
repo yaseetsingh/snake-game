@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { display: block; touch-action: none; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(2px); }
+    }
+    .shake { animation: shake 0.4s ease-in-out; }
+
+    /* Dancing monkey animations */
+    @keyframes dance1 {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-12px) rotate(-15deg) scale(1.1); }
+      50% { transform: translateY(0) rotate(0deg) scale(1); }
+      75% { transform: translateY(-12px) rotate(15deg) scale(1.1); }
+    }
+    @keyframes dance2 {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      20% { transform: translateY(-8px) rotate(10deg); }
+      40% { transform: translateY(4px) rotate(-10deg); }
+      60% { transform: translateY(-14px) rotate(12deg); }
+      80% { transform: translateY(2px) rotate(-5deg); }
+    }
+    @keyframes dance3 {
+      0%, 100% { transform: translateX(0) scaleX(1); }
+      25% { transform: translateX(-8px) scaleX(-1); }
+      50% { transform: translateX(0) scaleX(1); }
+      75% { transform: translateX(8px) scaleX(-1); }
+    }
+    @keyframes dance4 {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      33% { transform: rotate(-20deg) scale(1.2); }
+      66% { transform: rotate(20deg) scale(0.9); }
+    }
+    @keyframes float-up {
+      0% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(-80px) scale(1.5) rotate(30deg); }
+    }
+    .monkey-dancer {
+      display: inline-block;
+      font-size: 32px;
+      cursor: default;
+      user-select: none;
+      transition: filter 0.2s;
+    }
+    .monkey-dancer:hover {
+      filter: brightness(1.3) drop-shadow(0 0 8px rgba(255,200,0,0.6));
+    }
+    .dance-1 { animation: dance1 0.8s ease-in-out infinite; }
+    .dance-2 { animation: dance2 1.0s ease-in-out infinite; }
+    .dance-3 { animation: dance3 0.9s ease-in-out infinite; }
+    .dance-4 { animation: dance4 0.7s ease-in-out infinite; }
+    .monkey-pop {
+      position: absolute;
+      font-size: 28px;
+      pointer-events: none;
+      animation: float-up 0.9s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background,#1a1a2e)] text-[var(--foreground,#e2e8f0)] antialiased p-0 m-0">
+  <div class="flex flex-col items-center justify-center p-4 select-none" style="min-height: 620px;">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between w-full mb-3" style="max-width: 520px;">
+      <div class="text-xl font-bold tracking-tight">🐍 Snake</div>
+      <div class="flex items-center gap-4 text-sm">
+        <span style="opacity:0.7;">Score: <span id="score" class="font-mono font-bold" style="opacity:1;">0</span></span>
+        <span style="opacity:0.7;">Best: <span id="highscore" class="font-mono font-bold" style="color:#22c55e;">0</span></span>
+      </div>
+    </div>
+
+    <!-- Game area with monkeys -->
+    <div style="position: relative;">
+
+      <!-- Top row of dancing monkeys -->
+      <div class="flex justify-between items-end w-full px-2 mb-1" style="max-width: 520px;">
+        <span class="monkey-dancer dance-1">🐒</span>
+        <span class="monkey-dancer dance-3">🙈</span>
+        <span class="monkey-dancer dance-2">🐵</span>
+        <span class="monkey-dancer dance-4">🙊</span>
+        <span class="monkey-dancer dance-1" style="animation-delay: 0.2s;">🐒</span>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <!-- Left column of dancing monkeys -->
+        <div class="flex flex-col gap-3 items-center">
+          <span class="monkey-dancer dance-2" style="animation-delay: 0.1s;">🐵</span>
+          <span class="monkey-dancer dance-4" style="animation-delay: 0.3s;">🙉</span>
+          <span class="monkey-dancer dance-1" style="animation-delay: 0.5s;">🐒</span>
+          <span class="monkey-dancer dance-3" style="animation-delay: 0.2s;">🙊</span>
+        </div>
+
+        <!-- Canvas -->
+        <div id="canvas-wrap" style="border: 2px solid rgba(128,128,128,0.3); border-radius: 12px; overflow: hidden; position: relative;">
+          <canvas id="game" width="420" height="420"></canvas>
+          <!-- Container for pop-up monkey celebrations -->
+          <div id="monkey-pops" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;"></div>
+        </div>
+
+        <!-- Right column of dancing monkeys -->
+        <div class="flex flex-col gap-3 items-center">
+          <span class="monkey-dancer dance-3" style="animation-delay: 0.4s;">🙈</span>
+          <span class="monkey-dancer dance-1" style="animation-delay: 0.6s;">🐵</span>
+          <span class="monkey-dancer dance-4" style="animation-delay: 0.1s;">🐒</span>
+          <span class="monkey-dancer dance-2" style="animation-delay: 0.7s;">🙉</span>
+        </div>
+      </div>
+
+      <!-- Bottom row of dancing monkeys -->
+      <div class="flex justify-between items-start w-full px-2 mt-1" style="max-width: 520px;">
+        <span class="monkey-dancer dance-4" style="animation-delay: 0.3s;">🙊</span>
+        <span class="monkey-dancer dance-1" style="animation-delay: 0.5s;">🐒</span>
+        <span class="monkey-dancer dance-2" style="animation-delay: 0.1s;">🙈</span>
+        <span class="monkey-dancer dance-3" style="animation-delay: 0.4s;">🐵</span>
+        <span class="monkey-dancer dance-4" style="animation-delay: 0.6s;">🙉</span>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="mt-3 flex flex-col items-center gap-2 w-full" style="max-width: 520px;">
+      <p id="status" class="text-sm text-center" style="opacity:0.7; min-height:22px;">Press Space or tap to start 🐒</p>
+
+      <!-- Mobile D-Pad -->
+      <div id="dpad" class="mt-2 sm:hidden" style="display:grid; grid-template-columns: repeat(3, 48px); gap:6px; justify-content:center;">
+        <div></div>
+        <button data-dir="up" style="width:48px;height:48px;border-radius:8px;border:1px solid rgba(128,128,128,0.3);background:rgba(128,128,128,0.1);font-size:18px;cursor:pointer;color:inherit;">▲</button>
+        <div></div>
+        <button data-dir="left" style="width:48px;height:48px;border-radius:8px;border:1px solid rgba(128,128,128,0.3);background:rgba(128,128,128,0.1);font-size:18px;cursor:pointer;color:inherit;">◀</button>
+        <button data-dir="pause" style="width:48px;height:48px;border-radius:8px;border:1px solid rgba(128,128,128,0.3);background:rgba(128,128,128,0.1);font-size:13px;cursor:pointer;color:inherit;">⏸</button>
+        <button data-dir="right" style="width:48px;height:48px;border-radius:8px;border:1px solid rgba(128,128,128,0.3);background:rgba(128,128,128,0.1);font-size:18px;cursor:pointer;color:inherit;">▶</button>
+        <div></div>
+        <button data-dir="down" style="width:48px;height:48px;border-radius:8px;border:1px solid rgba(128,128,128,0.3);background:rgba(128,128,128,0.1);font-size:18px;cursor:pointer;color:inherit;">▼</button>
+        <div></div>
+      </div>
+
+      <p class="text-xs mt-1 hidden sm:block" style="opacity:0.5;">Arrow keys / WASD to move · Space to pause</p>
+    </div>
+  </div>
+
+  <script>
+    // ---- Setup ----
+    var canvas = document.getElementById('game');
+    var ctx = canvas.getContext('2d');
+    var scoreEl = document.getElementById('score');
+    var highscoreEl = document.getElementById('highscore');
+    var statusEl = document.getElementById('status');
+    var canvasWrap = document.getElementById('canvas-wrap');
+    var monkeyPops = document.getElementById('monkey-pops');
+
+    var GRID = 20;
+    var COLS = 21;
+    var ROWS = 21;
+    var BASE_SPEED = 130;
+
+    var snake, dir, nextDir, food, score, highScore, gameState, speed, tickTimer;
+
+    // Wandering monkeys on the game board
+    var boardMonkeys = [];
+    var MONKEY_EMOJIS = ['🐒', '🐵', '🙈', '🙉', '🙊'];
+
+    // Load high score
+    try { highScore = parseInt(localStorage.getItem('snake-hi') || '0', 10); } catch(e) { highScore = 0; }
+    if (isNaN(highScore)) highScore = 0;
+    highscoreEl.textContent = highScore;
+
+    // ---- Colors ----
+    function isLight() {
+      try { return document.documentElement.classList.contains('light'); } catch(e) { return false; }
+    }
+
+    function getColors() {
+      var light = isLight();
+      return {
+        bg:        light ? '#f8f9fa' : '#111827',
+        grid:      light ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)',
+        snakeHead: '#22c55e',
+        snakeBody: '#16a34a',
+        food:      '#ef4444',
+        overlay:   light ? 'rgba(255,255,255,0.80)' : 'rgba(0,0,0,0.70)',
+        text:      light ? '#1f2937' : '#e2e8f0',
+        muted:     light ? '#6b7280' : '#94a3b8',
+      };
+    }
+
+    // ---- Rounded rect helper ----
+    function fillRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // ---- Board monkeys (wandering decorations) ----
+    function initBoardMonkeys() {
+      boardMonkeys = [];
+      for (var i = 0; i < 3; i++) {
+        boardMonkeys.push({
+          x: Math.random() * (canvas.width - 30) + 15,
+          y: Math.random() * (canvas.height - 30) + 15,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: (Math.random() - 0.5) * 1.5,
+          emoji: MONKEY_EMOJIS[Math.floor(Math.random() * MONKEY_EMOJIS.length)],
+          angle: 0,
+          angleSpeed: (Math.random() - 0.5) * 0.15,
+          bouncePhase: Math.random() * Math.PI * 2,
+          size: 18 + Math.random() * 6
+        });
+      }
+    }
+
+    function updateBoardMonkeys() {
+      for (var i = 0; i < boardMonkeys.length; i++) {
+        var m = boardMonkeys[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        m.angle += m.angleSpeed;
+        m.bouncePhase += 0.1;
+
+        // Bounce off walls
+        if (m.x < 15 || m.x > canvas.width - 15) { m.vx *= -1; m.x = Math.max(15, Math.min(canvas.width - 15, m.x)); }
+        if (m.y < 15 || m.y > canvas.height - 15) { m.vy *= -1; m.y = Math.max(15, Math.min(canvas.height - 15, m.y)); }
+
+        // Slight random direction changes
+        if (Math.random() < 0.02) { m.vx += (Math.random() - 0.5) * 0.5; m.vy += (Math.random() - 0.5) * 0.5; }
+        // Clamp speed
+        var spd = Math.sqrt(m.vx * m.vx + m.vy * m.vy);
+        if (spd > 2) { m.vx = (m.vx / spd) * 2; m.vy = (m.vy / spd) * 2; }
+        if (spd < 0.3) { m.vx += (Math.random() - 0.5) * 0.8; m.vy += (Math.random() - 0.5) * 0.8; }
+      }
+    }
+
+    function drawBoardMonkeys() {
+      for (var i = 0; i < boardMonkeys.length; i++) {
+        var m = boardMonkeys[i];
+        var bounce = Math.sin(m.bouncePhase) * 3;
+        ctx.save();
+        ctx.translate(m.x, m.y + bounce);
+        ctx.rotate(m.angle);
+        ctx.globalAlpha = 0.5;
+        ctx.font = m.size + 'px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(m.emoji, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // ---- Monkey pop celebration ----
+    function spawnMonkeyPop(gridX, gridY) {
+      var el = document.createElement('div');
+      el.className = 'monkey-pop';
+      el.textContent = MONKEY_EMOJIS[Math.floor(Math.random() * MONKEY_EMOJIS.length)];
+      el.style.left = (gridX * GRID + GRID / 2 - 14) + 'px';
+      el.style.top = (gridY * GRID) + 'px';
+      monkeyPops.appendChild(el);
+      setTimeout(function() {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 900);
+    }
+
+    // ---- Init ----
+    function init() {
+      var mid = Math.floor(COLS / 2);
+      var midY = Math.floor(ROWS / 2);
+      snake = [
+        { x: mid, y: midY },
+        { x: mid - 1, y: midY },
+        { x: mid - 2, y: midY },
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      speed = BASE_SPEED;
+      scoreEl.textContent = '0';
+      placeFood();
+      initBoardMonkeys();
+      gameState = 'idle';
+      draw();
+    }
+
+    function placeFood() {
+      var pos, ok, attempts = 0;
+      do {
+        pos = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+        ok = true;
+        for (var i = 0; i < snake.length; i++) {
+          if (snake[i].x === pos.x && snake[i].y === pos.y) { ok = false; break; }
+        }
+        attempts++;
+      } while (!ok && attempts < 500);
+      food = pos;
+    }
+
+    // ---- Game loop ----
+    function tick() {
+      if (gameState !== 'playing') return;
+
+      dir.x = nextDir.x;
+      dir.y = nextDir.y;
+
+      var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      // Wall collision
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) { die(); return; }
+      // Self collision
+      for (var i = 0; i < snake.length; i++) {
+        if (snake[i].x === head.x && snake[i].y === head.y) { die(); return; }
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        scoreEl.textContent = score;
+        if (score > highScore) {
+          highScore = score;
+          highscoreEl.textContent = highScore;
+          try { localStorage.setItem('snake-hi', String(highScore)); } catch(e) {}
+        }
+        // Monkey celebration!
+        spawnMonkeyPop(food.x, food.y);
+        placeFood();
+        speed = Math.max(55, BASE_SPEED - score * 2);
+      } else {
+        snake.pop();
+      }
+
+      updateBoardMonkeys();
+      draw();
+      tickTimer = setTimeout(tick, speed);
+    }
+
+    function die() {
+      gameState = 'dead';
+      canvasWrap.classList.add('shake');
+      setTimeout(function() { canvasWrap.classList.remove('shake'); }, 400);
+      statusEl.textContent = 'Game Over! Score: ' + score + ' 🙈 Press Space or tap to retry';
+
+      // Explosion of monkeys on death
+      for (var i = 0; i < 6; i++) {
+        (function(idx) {
+          setTimeout(function() {
+            var el = document.createElement('div');
+            el.className = 'monkey-pop';
+            el.textContent = MONKEY_EMOJIS[Math.floor(Math.random() * MONKEY_EMOJIS.length)];
+            el.style.left = (Math.random() * 380 + 10) + 'px';
+            el.style.top = (Math.random() * 380 + 10) + 'px';
+            monkeyPops.appendChild(el);
+            setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
+          }, idx * 100);
+        })(i);
+      }
+
+      draw();
+    }
+
+    function startGame() {
+      if (tickTimer) clearTimeout(tickTimer);
+      init();
+      gameState = 'playing';
+      statusEl.textContent = '';
+      tickTimer = setTimeout(tick, speed);
+      draw();
+    }
+
+    function togglePause() {
+      if (gameState === 'playing') {
+        gameState = 'paused';
+        clearTimeout(tickTimer);
+        statusEl.textContent = 'Paused 🙊 Press Space to resume';
+        draw();
+      } else if (gameState === 'paused') {
+        gameState = 'playing';
+        statusEl.textContent = '';
+        tickTimer = setTimeout(tick, speed);
+      }
+    }
+
+    // ---- Drawing ----
+    function draw() {
+      var c = getColors();
+
+      // Background
+      ctx.fillStyle = c.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grid
+      ctx.strokeStyle = c.grid;
+      ctx.lineWidth = 1;
+      var i;
+      for (i = 0; i <= COLS; i++) {
+        ctx.beginPath(); ctx.moveTo(i * GRID, 0); ctx.lineTo(i * GRID, canvas.height); ctx.stroke();
+      }
+      for (i = 0; i <= ROWS; i++) {
+        ctx.beginPath(); ctx.moveTo(0, i * GRID); ctx.lineTo(canvas.width, i * GRID); ctx.stroke();
+      }
+
+      // Board monkeys (behind snake)
+      drawBoardMonkeys();
+
+      // Snake
+      for (i = 0; i < snake.length; i++) {
+        var seg = snake[i];
+        var sx = seg.x * GRID + 1;
+        var sy = seg.y * GRID + 1;
+        var sw = GRID - 2;
+        var sh = GRID - 2;
+
+        ctx.save();
+        if (i === 0) {
+          ctx.fillStyle = c.snakeHead;
+          ctx.shadowColor = c.snakeHead;
+          ctx.shadowBlur = 8;
+        } else {
+          ctx.globalAlpha = 1 - (i / snake.length) * 0.4;
+          ctx.fillStyle = c.snakeBody;
+        }
+        fillRoundRect(sx, sy, sw, sh, 4);
+        ctx.restore();
+
+        // Eyes on head
+        if (i === 0) {
+          var cx = seg.x * GRID + GRID / 2;
+          var cy = seg.y * GRID + GRID / 2;
+          var e1x, e1y, e2x, e2y;
+          if (dir.x === 1)       { e1x = cx+3; e1y = cy-4; e2x = cx+3; e2y = cy+4; }
+          else if (dir.x === -1) { e1x = cx-3; e1y = cy-4; e2x = cx-3; e2y = cy+4; }
+          else if (dir.y === -1) { e1x = cx-4; e1y = cy-3; e2x = cx+4; e2y = cy-3; }
+          else                   { e1x = cx-4; e1y = cy+3; e2x = cx+4; e2y = cy+3; }
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(e1x, e1y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(e2x, e2y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#000000';
+          ctx.beginPath(); ctx.arc(e1x + dir.x, e1y + dir.y, 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(e2x + dir.x, e2y + dir.y, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Food (apple)
+      ctx.save();
+      ctx.shadowColor = c.food;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = c.food;
+      ctx.beginPath();
+      ctx.arc(food.x * GRID + GRID / 2, food.y * GRID + GRID / 2, GRID / 2 - 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Apple stem
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(food.x * GRID + GRID / 2, food.y * GRID + 3);
+      ctx.quadraticCurveTo(food.x * GRID + GRID / 2 + 4, food.y * GRID - 2, food.x * GRID + GRID / 2 + 6, food.y * GRID + 1);
+      ctx.stroke();
+
+      // Overlays
+      if (gameState === 'idle') {
+        drawOverlay(c, '🐍 Snake 🐒', 'Press Space or Tap to Play');
+      } else if (gameState === 'dead') {
+        drawOverlay(c, '🙈 Game Over', 'Score: ' + score);
+      } else if (gameState === 'paused') {
+        drawOverlay(c, '🙊 Paused', 'Press Space to Resume');
+      }
+    }
+
+    function drawOverlay(c, title, subtitle) {
+      ctx.fillStyle = c.overlay;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = c.text;
+      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(title, canvas.width / 2, canvas.height / 2 - 10);
+      ctx.fillStyle = c.muted;
+      ctx.font = '14px system-ui, -apple-system, sans-serif';
+      ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 + 18);
+    }
+
+    // ---- Keyboard input ----
+    document.addEventListener('keydown', function(e) {
+      var key = e.key;
+      if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight' ||
+          key === 'w' || key === 'a' || key === 's' || key === 'd' || key === ' ') {
+        e.preventDefault();
+      }
+      if (key === ' ') {
+        if (gameState === 'idle' || gameState === 'dead') startGame();
+        else togglePause();
+        return;
+      }
+      if (gameState !== 'playing') return;
+      if ((key === 'ArrowUp' || key === 'w' || key === 'W') && dir.y !== 1) nextDir = { x: 0, y: -1 };
+      else if ((key === 'ArrowDown' || key === 's' || key === 'S') && dir.y !== -1) nextDir = { x: 0, y: 1 };
+      else if ((key === 'ArrowLeft' || key === 'a' || key === 'A') && dir.x !== 1) nextDir = { x: -1, y: 0 };
+      else if ((key === 'ArrowRight' || key === 'd' || key === 'D') && dir.x !== -1) nextDir = { x: 1, y: 0 };
+    });
+
+    // ---- Touch / swipe ----
+    var touchStartX = 0, touchStartY = 0;
+    canvas.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      if (gameState === 'idle' || gameState === 'dead') { startGame(); return; }
+      if (e.touches && e.touches[0]) { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', function(e) {
+      if (gameState !== 'playing') return;
+      if (e.changedTouches && e.changedTouches[0]) {
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        var dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) < 15 && Math.abs(dy) < 15) return;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          if (dx > 0 && dir.x !== -1) nextDir = { x: 1, y: 0 };
+          else if (dx < 0 && dir.x !== 1) nextDir = { x: -1, y: 0 };
+        } else {
+          if (dy > 0 && dir.y !== -1) nextDir = { x: 0, y: 1 };
+          else if (dy < 0 && dir.y !== 1) nextDir = { x: 0, y: -1 };
+        }
+      }
+    });
+
+    canvas.addEventListener('click', function() {
+      if (gameState === 'idle' || gameState === 'dead') startGame();
+    });
+
+    // ---- D-pad buttons ----
+    var dpadBtns = document.querySelectorAll('#dpad button');
+    for (var b = 0; b < dpadBtns.length; b++) {
+      (function(btn) {
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          var d = btn.getAttribute('data-dir');
+          if (d === 'pause') {
+            if (gameState === 'idle' || gameState === 'dead') startGame();
+            else togglePause();
+            return;
+          }
+          if (gameState === 'idle' || gameState === 'dead') startGame();
+          if (gameState !== 'playing') return;
+          if (d === 'up' && dir.y !== 1) nextDir = { x: 0, y: -1 };
+          else if (d === 'down' && dir.y !== -1) nextDir = { x: 0, y: 1 };
+          else if (d === 'left' && dir.x !== 1) nextDir = { x: -1, y: 0 };
+          else if (d === 'right' && dir.x !== -1) nextDir = { x: 1, y: 0 };
+        });
+      })(dpadBtns[b]);
+    }
+
+    // ---- Animate background monkeys even when idle ----
+    function idleAnimate() {
+      if (gameState !== 'playing') {
+        updateBoardMonkeys();
+        draw();
+      }
+      requestAnimationFrame(idleAnimate);
+    }
+
+    // Theme change
+    try { window.addEventListener('themechange', function() { draw(); }); } catch(e) {}
+
+    // Start
+    init();
+    idleAnimate();
+  </script>
+</body>
+</html>
